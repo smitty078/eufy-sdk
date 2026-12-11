@@ -329,6 +329,10 @@ export interface P2PFrame extends P2PDataFrameHeader {
   /** Resolved command name (e.g. "CMD_NOTIFY_PAYLOAD"), or "CMD_<id>" if unknown. */
   commandName: string;
   dataType: number;
+  /** The reporting station's product model on control frames forwarded by the router. */
+  stationModel?: string;
+  /** Whether the payload arrived on the P2P control stream. */
+  controlFrame?: boolean;
   /** Payload after (attempted) decryption. */
   data: Buffer;
   /** Payload exactly as received, before any decryption (for diagnostics). */

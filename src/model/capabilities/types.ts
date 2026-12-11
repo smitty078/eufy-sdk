@@ -71,6 +71,10 @@ export type ProductLine = "security" | "life" | "clean" | "print" | "display" | 
 export interface CapabilityFrame {
   /** Cloud device type resolved from the reporting station/channel. */
   deviceType?: number;
+  /** Product model of the station reporting the frame. */
+  stationModel?: string;
+  /** Whether the payload arrived on the P2P control stream. */
+  controlFrame?: boolean;
   stationSn: string;
   commandId: number;
   channel: number;

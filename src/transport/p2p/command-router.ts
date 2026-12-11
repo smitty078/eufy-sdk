@@ -643,7 +643,12 @@ export class P2PCommandRouter {
       const resend = typeof lockCmd === "number" ? this.passThroughSent.get(stationSn)?.get(lockCmd) : undefined;
       if (resend) void resend().catch((e) => this.reportError(e));
     }
-    this.deps.onFrame(stationSn, f);
+    this.deps.onFrame(
+      stationSn,
+      f.dataType === P2PDataType.CONTROL
+        ? { ...f, stationModel: this.recordFor(stationSn)?.model, controlFrame: true }
+        : f,
+    );
   }
 
   /**

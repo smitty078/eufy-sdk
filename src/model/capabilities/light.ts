@@ -141,7 +141,8 @@ function lightSwitchWire(ctx: AvailabilityContext): "json" | "int-string" | unde
   const t = ctx.deviceType;
   if (t === undefined) return undefined;
   if (LIGHT_SWITCH_JSON_TYPES.has(t)) return "json";
-  if (LIGHT_SWITCH_INT_STRING_TYPES.has(t)) return "int-string";
+  if (LIGHT_SWITCH_INT_STRING_TYPES.has(t) || LIGHT_SWITCH_INT_STRING_MODELS.get(ctx.model ?? "") === t)
+    return "int-string";
   return undefined;
 }
 
@@ -160,6 +161,9 @@ const LIGHT_SWITCH_JSON_TYPES: ReadonlySet<number> = new Set<number>([
 
 /** Models whose switch frame follows topology: bare 1400 `"int-string"` on a HomeBase, 1700-wrapped standalone. */
 const ATTACHED_INT_STRING_MODELS: ReadonlySet<string> = new Set(["T8214", "T8217"]);
+
+/** Exact model and device-type pairs using the int+string switch and its binary state report. */
+const LIGHT_SWITCH_INT_STRING_MODELS: ReadonlyMap<string, number> = new Map([["T8420", DeviceType.FLOODLIGHT]]);
 
 /** DeviceTypes whose floodlight switch (1400) uses the level-1 int+string wire. */
 const LIGHT_SWITCH_INT_STRING_TYPES: ReadonlySet<number> = new Set<number>([
@@ -302,6 +306,23 @@ export const LIGHT: CapabilityModule = {
       record.things
         ? "spotlight_switch" in record.things.properties
         : [1400, 1401, 1403, 6080, 6082, 1413].some((param) => Object.hasOwn(record.params ?? {}, param)),
+  },
+  /** The original T8420 reports the manual switch as a boolean word followed by a zero word. */
+  decodeState(signal) {
+    if (
+      signal.source !== "p2p-frame" ||
+      !signal.controlFrame ||
+      signal.channel !== 0 ||
+      signal.commandId !== LIGHT_CMD.FLOODLIGHT_SWITCH
+    ) {
+      return null;
+    }
+
+    const type = LIGHT_SWITCH_INT_STRING_MODELS.get(signal.stationModel ?? "");
+    if (type === undefined || type !== signal.deviceType || signal.data?.length !== 8) return null;
+
+    const value = signal.data.readBigUInt64LE(0);
+    return value <= 1n ? { params: { [signal.commandId]: String(value) } } : null;
   },
   /**
    * Only what the member table cannot express: `on`/`off` as no-argument verbs over the same wire as the
